@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+import asyncio
+from contextlib import AsyncExitStack
+
+from mcp.server.fastmcp import FastMCP
+from mcp_pje.config import Settings
+from mcp_pje.utils.logging import get_logger
+from mcp_pje.pje.client import PJeClient
+from mcp_pje.pje.cache import AsyncCache
+
+# tools
+from mcp_pje.tools.processos import register_tools as register_processos_tools
+from mcp_pje.tools.documentos import register_tools as register_documentos_tools
+from mcp_pje.tools.busca_avancada import register_tools as register_busca_tools
+
+log = get_logger(__name__)
+
+class AppState:
+    def __init__(self, settings: Settings, client: PJeClient, cache: AsyncCache):
+        self.settings = settings
+        self.client = client
+        self.cache = cache
+        self.lifespan = AsyncExitStack()
+
+async def build_app() -> FastMCP:
+    settings = Settings()
+    log.info("server.start", base_url=settings.PJE_BASE_URL, cache_backend=settings.CACHE_BACKEND)
+
+    app = FastMCP(name="mcp-pje")
+    state = AppState(settings=settings, client=PJeClient(settings), cache=AsyncCache(settings))
+    await state.cache.startup()
+
+    # registra tools com DI
+    register_processos_tools(app, state)
+    register_documentos_tools(app, state)
+    register_busca_tools(app, state)
+
+    @app.on_shutdown
+    async def _shutdown():
+        try:
+            await state.client.aclose()
+        finally:
+            await state.lifespan.aclose()
+        log.info("server.stop")
+
+    return app
+
+def main() -> None:
+    asyncio.run((awaitable := build_app()).run_stdio() if asyncio.iscoroutine(awaitable) else awaitable.run_stdio())
+
+if __name__ == "__main__":
+    main()
