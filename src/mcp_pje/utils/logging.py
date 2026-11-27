@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os
+import sys
 import structlog
 
 SENSITIVE_KEYS = {"X-MNI-CPF", "X-MNI-SENHA", "senha", "cpf"}
@@ -28,5 +29,7 @@ def get_logger(name: str):
         wrapper_class=structlog.make_filtering_bound_logger(
             getattr(__import__("logging"), os.getenv("LOG_LEVEL", "INFO").upper(), 20)
         ),
+        # no transporte stdio, o stdout é o canal JSON-RPC do MCP: log só no stderr
+        logger_factory=structlog.PrintLoggerFactory(file=sys.stderr),
     )
     return structlog.get_logger(name)

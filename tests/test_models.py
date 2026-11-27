@@ -1,4 +1,4 @@
-from src.mcp_pje.pje.models import ConsultaProcessoEnvelope
+from mcp_pje.pje.models import ConsultaProcessoEnvelope
 
 def test_parse_envelope_exemplo():
     sample = {

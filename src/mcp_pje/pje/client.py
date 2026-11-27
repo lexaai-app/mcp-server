@@ -8,9 +8,27 @@ from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_excep
 from mcp_pje.config import Settings
 from mcp_pje.security.auth import build_auth_headers
 from mcp_pje.utils.logging import get_logger
-from mcp_pje.pje.exceptions import PJeAuthError, PJeNotFound, PJeClientError
+from mcp_pje.pje.exceptions import (
+    PJeAuthError,
+    PJeClientError,
+    PJeNotFound,
+    PJeRateLimited,
+    PJeUnavailable,
+)
 
 log = get_logger(__name__)
+
+def _raise_for_status(resp: httpx.Response, url: str) -> None:
+    if resp.status_code == 401:
+        raise PJeAuthError("Credenciais inválidas ou ausentes")
+    if resp.status_code == 404:
+        raise PJeNotFound("Recurso não encontrado")
+    if resp.status_code == 429:
+        raise PJeRateLimited("Limite de requisições do PJe atingido")
+    if resp.status_code >= 500:
+        raise PJeUnavailable(f"PJe indisponível (HTTP {resp.status_code}) em {url}")
+    if resp.is_error:
+        raise PJeClientError(f"Erro HTTP {resp.status_code} em {url}")
 
 class PJeClient:
     """
@@ -42,26 +60,16 @@ class PJeClient:
     async def _get_json(self, path: str, params: Mapping[str, Any] | None = None) -> Any:
         url = f"{self.base}{path}"
         resp = await self._client.get(url, headers=self._headers(), params=params)
-        if resp.status_code == 401:
-            raise PJeAuthError("Credenciais inválidas ou ausentes")
-        if resp.status_code == 404:
-            raise PJeNotFound("Recurso não encontrado")
+        _raise_for_status(resp, url)
         try:
-            resp.raise_for_status()
             return resp.json()
-        except httpx.HTTPStatusError as e:
-            raise PJeClientError(f"Erro HTTP {resp.status_code} em {url}") from e
         except json.JSONDecodeError as e:
             raise PJeClientError("Resposta não é JSON válido") from e
 
     async def _get_bytes(self, path: str) -> tuple[bytes, str | None, str | None]:
         url = f"{self.base}{path}"
         resp = await self._client.get(url, headers=self._headers())
-        if resp.status_code == 401:
-            raise PJeAuthError("Credenciais inválidas ou ausentes")
-        if resp.status_code == 404:
-            raise PJeNotFound("Recurso não encontrado")
-        resp.raise_for_status()
+        _raise_for_status(resp, url)
         return resp.content, resp.headers.get("Content-Disposition"), resp.headers.get("Content-Type")
 
     async def consultar_processo(self, cnj: str) -> Any:

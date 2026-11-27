@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     # cache
     CACHE_BACKEND: str = Field(default="redis")  # redis|disk
     REDIS_URL: str = Field(default="redis://localhost:6379/0")
+    CACHE_DIR: str = Field(default="~/.cache/mcp-pje")  # usado com CACHE_BACKEND=disk
     CACHE_TTL_SECONDS: int = Field(default=600)
 
     # logs

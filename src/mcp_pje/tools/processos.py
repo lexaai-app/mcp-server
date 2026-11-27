@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Any
 from pydantic import BaseModel, Field
 from mcp.server.fastmcp import FastMCP
 from mcp_pje.pje.client import PJeClient
@@ -21,8 +20,6 @@ def register_tools(app: FastMCP, state) -> None:
     @app.tool(
         name="consultar_processo_por_cnj",
         description="Consulta completa do processo pelo CNJ",
-        input_schema=ConsultaProcessoInput,
-        output_schema=ConsultaProcessoOutput,
     )
     async def consultar_processo_por_cnj(params: ConsultaProcessoInput) -> ConsultaProcessoOutput:
         if not is_valid_cnj(params.cnj):
@@ -34,8 +31,6 @@ def register_tools(app: FastMCP, state) -> None:
     @app.tool(
         name="consultar_capa_por_cnj",
         description="Consulta apenas a capa/metadados principais do processo",
-        input_schema=ConsultaProcessoInput,
-        output_schema=ConsultaProcessoOutput,
     )
     async def consultar_capa_por_cnj(params: ConsultaProcessoInput) -> ConsultaProcessoOutput:
         if not is_valid_cnj(params.cnj):
@@ -47,8 +42,6 @@ def register_tools(app: FastMCP, state) -> None:
     @app.tool(
         name="consultar_peticao_inicial_por_cnj",
         description="Retorna a petição inicial e anexos (quando exposto pela API)",
-        input_schema=ConsultaProcessoInput,
-        output_schema=ConsultaProcessoOutput,
     )
     async def consultar_peticao_inicial_por_cnj(params: ConsultaProcessoInput) -> ConsultaProcessoOutput:
         if not is_valid_cnj(params.cnj):

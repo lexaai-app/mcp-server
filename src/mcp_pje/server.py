@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import AsyncExitStack
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from mcp.server.fastmcp import FastMCP
 from mcp_pje.config import Settings
@@ -23,31 +24,40 @@ class AppState:
         self.cache = cache
         self.lifespan = AsyncExitStack()
 
-async def build_app() -> FastMCP:
-    settings = Settings()
-    log.info("server.start", base_url=settings.PJE_BASE_URL, cache_backend=settings.CACHE_BACKEND)
+async def build_app(settings: Settings | None = None) -> FastMCP:
+    settings = settings or Settings()
+    log.info("server.start", base_url=str(settings.PJE_BASE_URL), cache_backend=settings.CACHE_BACKEND)
 
-    app = FastMCP(name="mcp-pje")
     state = AppState(settings=settings, client=PJeClient(settings), cache=AsyncCache(settings))
     await state.cache.startup()
+
+    # FastMCP não tem on_shutdown: o encerramento fica no lifespan do servidor
+    @asynccontextmanager
+    async def lifespan(_: FastMCP) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            try:
+                await state.client.aclose()
+            finally:
+                await state.lifespan.aclose()
+            log.info("server.stop")
+
+    app = FastMCP(name="mcp-pje", lifespan=lifespan)
 
     # registra tools com DI
     register_processos_tools(app, state)
     register_documentos_tools(app, state)
     register_busca_tools(app, state)
 
-    @app.on_shutdown
-    async def _shutdown():
-        try:
-            await state.client.aclose()
-        finally:
-            await state.lifespan.aclose()
-        log.info("server.stop")
-
     return app
 
+async def _run_stdio() -> None:
+    app = await build_app()
+    await app.run_stdio_async()
+
 def main() -> None:
-    asyncio.run((awaitable := build_app()).run_stdio() if asyncio.iscoroutine(awaitable) else awaitable.run_stdio())
+    asyncio.run(_run_stdio())
 
 if __name__ == "__main__":
     main()

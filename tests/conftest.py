@@ -1,7 +1,6 @@
-import asyncio
 import pytest
-from src.mcp_pje.config import Settings
-from src.mcp_pje.pje.client import PJeClient
+from mcp_pje.config import Settings
+from mcp_pje.pje.client import PJeClient
 @pytest.fixture
 def settings() -> Settings:
     return Settings(

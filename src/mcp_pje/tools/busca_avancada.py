@@ -32,8 +32,6 @@ def register_tools(app: FastMCP, state) -> None:
     @app.tool(
         name="buscar_processos_avancado",
         description="Busca processos por filtros (parte, classe, data, tribunal, etc.)",
-        input_schema=BuscaAvancadaInput,
-        output_schema=BuscaAvancadaOutput,
     )
     async def buscar_processos_avancado(params: BuscaAvancadaInput) -> BuscaAvancadaOutput:
         key_parts = [

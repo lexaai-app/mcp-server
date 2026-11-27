@@ -36,8 +36,6 @@ def register_tools(app: FastMCP, state) -> None:
     @app.tool(
         name="listar_documentos",
         description="Lista os documentos (metadados/IDs) disponíveis para um processo",
-        input_schema=ListarDocsInput,
-        output_schema=ListarDocsOutput,
     )
     async def listar_documentos(params: ListarDocsInput) -> ListarDocsOutput:
         if not is_valid_cnj(params.cnj):
@@ -59,8 +57,6 @@ def register_tools(app: FastMCP, state) -> None:
     @app.tool(
         name="baixar_documento",
         description="Baixa o conteúdo binário de um documento por ID",
-        input_schema=BaixarDocInput,
-        output_schema=BaixarDocOutput,
     )
     async def baixar_documento(params: BaixarDocInput) -> BaixarDocOutput:
         if not is_valid_cnj(params.cnj):

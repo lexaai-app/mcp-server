@@ -1,8 +1,8 @@
 import respx
 import httpx
 import pytest
-from src.mcp_pje.pje.client import PJeClient
-from src.mcp_pje.config import Settings
+from mcp_pje.pje.client import PJeClient
+from mcp_pje.config import Settings
 
 @pytest.fixture
 def settings() -> Settings:
